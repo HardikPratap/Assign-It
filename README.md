@@ -1,241 +1,222 @@
 # AssignIt
 
-AssignIt is a full-stack task and team management application with dashboard analytics, board and list views, role-based access, in-app notifications, password changes, and secure member provisioning.
+A task and team management app built with React, Express and MongoDB. Plan work, assign teammates, track progress and manage member access from one dashboard.
+
+[Open the app](https://assign-it-fe.vercel.app) · [API](https://assign-it-be.vercel.app) · [Local setup](#local-setup) · [Verification](#verification) · [Deployment](#deployment)
 
 ## Features
 
-- Dashboard task counts and priority analytics
-- Task CRUD, duplication, subtasks, activity, trash/restore, search and filtering
-- Board and list views
-- Admin/member role-based access
-- Secure HttpOnly cookie authentication
-- CSRF protection and origin allowlisting
-- Admin-managed member provisioning with 24-hour, single-use password setup links
-- In-app notification polling and unread status
-- Responsive desktop/mobile navigation
+- **Task management:** board/list views, priorities, due dates, search, filtering, duplication, subtasks, activity and trash/restore.
+- **Team workflows:** admin-managed members, task assignment and member permissions.
+- **Dashboard:** task totals, status and priority analytics.
+- **Notifications:** in-app polling and unread status.
+- **Account security:** cookie authentication, password changes and private, single-use member setup links.
+- **Responsive interface:** desktop and mobile navigation.
+
+File uploads are currently disabled. Task creation and editing work without uploads.
 
 ## Screenshots
 
-| Dashboard | Task Board |
+| Dashboard | Task board |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Task board](docs/screenshots/task-board.png) |
+| ![Dashboard with task analytics](docs/screenshots/dashboard.png) | ![Tasks organized by status](docs/screenshots/task-board.png) |
 
-| Team Management | Mobile Layout |
+| Team management | Mobile layout |
 |---|---|
-| ![Team management](docs/screenshots/team-management.png) | ![Mobile layout](docs/screenshots/mobile-layout.png) |
+| ![Admin team management](docs/screenshots/team-management.png) | ![Responsive mobile interface](docs/screenshots/mobile-layout.png) |
 
-Screenshots use disposable local demo data only.
+Screenshots use disposable local demo data.
 
-## Technology
+## Stack and structure
 
-| Area | Technology |
+| Layer | Technologies |
 |---|---|
-| Frontend | React 18, Vite, React Router, Redux Toolkit/RTK Query, Tailwind CSS, React Hook Form |
-| Backend | Node.js 24.12+, Express 4, Mongoose 9.13.6, JWT, bcryptjs |
-| Database | MongoDB |
-| Browser tests | Playwright + Chromium |
-| Backend tests | Jest, Supertest, MongoDB Memory Server |
-| Deployment | Vercel-compatible frontend/static build and serverless Express handler |
+| Client | React 18, Vite, React Router, Redux Toolkit/RTK Query, Tailwind CSS, React Hook Form |
+| Server | Node.js 24.x, Express 4, Mongoose 9, JWT, bcryptjs |
+| Data | MongoDB, including shared rate-limit counters |
+| Testing | Jest, Supertest, MongoDB Memory Server, Playwright |
+| Hosting | Vercel: static frontend and serverless Express API |
 
-## Architecture
-
-```mermaid
-flowchart LR
-    Browser[React SPA] -->|REST, credentials: include| API[Express API]
-    API --> Auth[JWT/Cookie and RBAC middleware]
-    API --> CSRF[CSRF and origin middleware]
-    API --> Controllers[User and Task controllers]
-    Controllers --> MongoDB[(MongoDB)]
-    Auth --> Controllers
-    CSRF --> Controllers
+```text
+client/
+  src/          React pages, components and API integrations
+  e2e/          Playwright browser tests
+  vercel.json   SPA fallback and frontend security headers
+server/
+  controllers/  Account and task workflows
+  middlewares/  Authentication, authorization, CSRF and validation
+  models/       Users, tasks, notifications and rate-limit counters
+  tests/        Isolated backend regression tests
+  index.js      Express app and serverless handler
 ```
 
-## Prerequisites
+The browser calls the Express REST API with cookies. The API checks authentication, permissions and request validation before accessing MongoDB.
 
-- Node.js 24.12 or newer
-- npm
-- MongoDB URI for normal local/server operation
-- Chromium for Playwright browser tests
+## Local setup
 
-## Environment setup
+### Requirements
 
-Copy the placeholders in both example files:
+- Node.js **24.x**, version **24.12 or later**, and npm.
+- A local or dedicated development MongoDB database.
+- Chromium or Chrome for browser tests.
+
+Run these commands from the repository root:
 
 ```bash
-cp client/.env.example client/.env
 cp server/.env.example server/.env
+cp client/.env.example client/.env
+npm --prefix server ci
+npm --prefix client ci
 ```
 
-### Client
-
-Create `client/.env`:
-
-```dotenv
-VITE_APP_BASE_URL=http://localhost:8800
-VITE_APP_ENABLE_UPLOADS=false
-VITE_APP_FIREBASE_API_KEY=replace-with-your-firebase-api-key
-VITE_APP_FIREBASE_AUTH_DOMAIN=replace-with-your-project.firebaseapp.com
-VITE_APP_FIREBASE_PROJECT_ID=replace-with-your-preview-project-id
-VITE_APP_FIREBASE_STORAGE_BUCKET=replace-with-your-preview-storage-bucket
-VITE_APP_FIREBASE_MESSAGING_SENDER_ID=replace-with-your-messaging-sender-id
-VITE_APP_FIREBASE_APP_ID=replace-with-your-firebase-app-id
-VITE_APP_FIREBASE_MEASUREMENT_ID=
-```
-
-### Server
-
-Create `server/.env`:
+Set the following in `server/.env`:
 
 ```dotenv
 MONGODB_URI=mongodb://127.0.0.1:27017/assignit
-JWT_SECRET=replace-with-at-least-32-random-characters
-PORT=8800
+JWT_SECRET=replace-with-a-unique-random-secret-at-least-32-characters-long
 NODE_ENV=development
+PORT=8800
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
 TRUST_PROXY=false
 ```
 
-Use an isolated database and unique JWT secret for development. Never commit a real secret or production URI.
+Set the following in `client/.env`:
 
-Browser Firebase values are public application configuration. Do not place service-account JSON, private keys or Firebase Admin credentials in `VITE_*` variables.
-
-For preview isolation, set `VITE_APP_ENABLE_UPLOADS=false`. Upload controls are hidden and Firebase variables are not required. A dedicated preview bucket should have deny-write rules; production Firebase rules must not be changed.
-
-## Preview deployment configuration
-
-1. Create separate Vercel projects for `client` and `server`.
-2. Set the client root to `client` and output directory to `dist`.
-3. Set the server root to `server` and use `index.js` with `@vercel/node`.
-4. Deploy the server first without production traffic.
-5. Record the preview API origin, including scheme and host.
-6. Configure the preview client project:
-   - `VITE_APP_BASE_URL=<preview API origin>`
-   - Firebase browser variables for the dedicated preview project
-7. Set the preview server project `ALLOWED_ORIGINS` to the exact preview frontend origin.
-8. Redeploy the server after changing `ALLOWED_ORIGINS`.
-9. Redeploy the client after changing `VITE_APP_BASE_URL`.
-10. Verify CORS, cookies and `ALLOWED_ORIGINS` before enabling smoke tests.
-
-Dynamic Vercel preview URLs require each exact frontend origin to be configured in `ALLOWED_ORIGINS`; wildcards are not supported.
-
-### Firebase upload authorization
-
-The current upload code sends files directly from the browser to Firebase Storage using the Firebase SDK. It does not authenticate the upload with the Express JWT cookie or send an Express authorization token.
-
-Before preview/file-upload testing:
-- Do not enable public Storage writes.
-- Configure a dedicated preview Firebase project and private preview bucket.
-- Configure authenticated Firebase Storage rules.
-- Add a supported Firebase authentication bridge, or move uploads behind an Express endpoint that validates `protectRoute` and obtains isolated server-side credentials.
-- Then return Firebase download URLs to the task API.
-
-The current Express JWT cookie is not readable or accepted as Firebase identity by itself. Upload authorization is therefore a manual configuration blocker until the Firebase authentication bridge is implemented.
-
-### Temporary preview upload disablement
-
-Set `VITE_APP_ENABLE_UPLOADS=false` for preview builds. This is the default. When disabled:
-- Firebase is not initialized and Firebase browser variables are not required.
-- Upload controls are hidden.
-- Task creation and editing remain available.
-- Existing attachment URL references remain unchanged.
-
-For a dedicated preview bucket, configure Storage rules that deny writes to all principals. Do not modify or weaken production Firebase rules. Preview should use a separate bucket/project where possible.
-
-## Install and run
-
-```bash
-cd server
-npm ci
-npm run dev
+```dotenv
+VITE_APP_BASE_URL=http://localhost:8800
+VITE_APP_ENABLE_UPLOADS=false
 ```
 
-In another terminal:
+Use a unique random JWT secret and a development database. Keep `.env` files, credentials and database archives out of Git. Firebase configuration is unnecessary while uploads are disabled; optional fields are documented in [client/.env.example](client/.env.example).
+
+Start each service in its own terminal, from the repository root:
 
 ```bash
-cd client
-npm ci
-npm run dev
+(cd server && npm run dev)
 ```
-
-- Frontend: `http://localhost:3000`
-- API: `http://localhost:8800`
-
-## Admin member provisioning
-
-1. Sign in with an account whose `isAdmin` value is true.
-2. Open **Team**, then **Add New User**.
-3. Enter the member's name, title, email and role.
-4. Use the private setup-link panel to copy and send the link to the intended member.
-5. The link expires after 24 hours and can only be redeemed once.
-6. The member opens the link, chooses a password of at least 12 characters, and logs in.
-
-Public signup remains available for legitimate self-registration. Public registration does not grant admin privileges.
-
-Existing accounts provisioned with former email-based passwords should be audited and required to complete a new password setup through an authorized operational process. Do not modify production accounts as part of local remediation.
-
-## Verification commands
-
-Backend tests use isolated MongoDB memory servers:
 
 ```bash
-cd server
-NODE_ENV=test npm test -- --runInBand
+(cd client && npm run dev)
 ```
 
-Browser tests start an isolated API and frontend:
+Open [localhost:3000](http://localhost:3000). The API runs at [localhost:8800](http://localhost:8800).
+
+## Accounts and security
+
+Public signup creates a member account. Admin access is supplied privately through an authorized operational process; there is no public admin signup. Never publish demo passwords or setup tokens.
+
+### Provision a member
+
+1. Sign in as an admin and open **Team → Add New User**.
+2. Enter the member's name, title, email and role.
+3. Share the private setup link with the intended member.
+4. The member chooses a password of 12–128 characters, then signs in.
+
+The setup link expires after 24 hours and can be redeemed once. Provisioning preserves the admin's session. Setup links are shared manually; the app does not send email.
+
+### Implemented protections
+
+| Area | Behavior |
+|---|---|
+| Sessions | JWT and session-cookie lifetimes are both 24 hours; production session cookies use `HttpOnly`, `Secure` and `SameSite=None` |
+| Requests | Exact-origin allowlist, CSRF checks on authenticated state changes and rejection of unsupported fields |
+| Passwords | bcryptjs hashing and current-password verification before password changes |
+| Setup tokens | Random 32-byte tokens, SHA-256 storage, expiry checks and atomic single-use redemption |
+| Rate limits | Endpoint/IP counters stored in MongoDB and shared by serverless instances |
+| Permissions | Admin-only management routes and assignment checks for member task access |
+| Responses | API security headers, sensitive-response cache prevention and frontend CSP |
+
+### Upload limitation
+
+`VITE_APP_ENABLE_UPLOADS=false` hides upload controls and prevents Firebase initialization. Existing attachment references remain supported.
+
+Before enabling uploads, implement a Firebase authentication bridge with private Storage rules, or an authenticated server upload endpoint. The Express JWT cookie does not authenticate Firebase Storage requests. Use a separate Firebase project/bucket for preview testing and do not enable public writes. Browser Firebase configuration is public; service-account credentials and private keys must never appear in `VITE_*` variables.
+
+## Verification
+
+Run from the repository root using Node.js 24.x:
 
 ```bash
-cd client
-npx playwright install chromium
-npm run test:e2e
+# Backend: isolated MongoDB regression tests
+npm --prefix server test -- --runInBand
+
+# Browser tests: install Chromium once, then run
+(cd client && npx playwright install chromium)
+npm --prefix client run test:e2e
+
+# Frontend production build
+npm --prefix client run build
+
+# Production dependency audits
+npm --prefix client audit --omit=dev
+npm --prefix server audit --omit=dev
 ```
 
-Production frontend build:
+To use an installed Chrome instead, run `PLAYWRIGHT_CHANNEL=chrome npm --prefix client run test:e2e`.
 
-```bash
-cd client
-npm run build
-```
+Backend and browser suites create ephemeral MongoDB instances. The shared test helper ignores configured `MONGODB_URI` values so teardown targets a test-owned database. Do not point test infrastructure at production.
 
-Dependency audit:
+### Verified release baseline
 
-```bash
-cd client && npm audit --omit=dev
-cd server && npm audit --omit=dev
-```
+The security release at [`460de77`](https://github.com/HardikPratap/Assign-It/commit/460de773476d24203d42548362c2652df09ef310) was verified on **2026-12-21**:
 
-## Verified status
+| Check | Result |
+|---|---|
+| Backend tests | 79 passed |
+| Playwright tests | 5 passed |
+| Frontend production build | Passed |
+| Client and server production audits | Zero reported vulnerabilities with `--omit=dev` |
+| Live production smoke checks | 23 passed |
+| Seed database backup | Restored and checked in an isolated database |
 
-- Backend suite: 79 tests passing
-- Playwright suite: 5 tests passing
-- Frontend production build: passing
-- Production dependency audits: zero reported production vulnerabilities at the time of verification
+Live checks covered signup/login/logout, password changes, admin provisioning, concurrent and reused setup-token redemption, member permissions, task creation/editing/assignment, CSRF, origin rejection, headers, deep links and 24-hour cookie/JWT expiry. Chrome verified cross-site login/logout and disabled uploads without Firebase requests. Disposable smoke accounts, tasks and notifications were removed.
+
+Expired setup tokens, expired-session flows and shared rate-limit behavior were checked in isolated regression tests. The live run did not prove routing across multiple Vercel instances or every browser's third-party-cookie policy. Audit results exclude development dependencies and reflect the verification date.
+
+## Deployment
+
+| Vercel project | Production URL | Root | Runtime |
+|---|---|---|---|
+| `assign-it-fe` | [assign-it-fe.vercel.app](https://assign-it-fe.vercel.app) | `client`, output `dist` | Node.js 24.x |
+| `assign-it-be` | [assign-it-be.vercel.app](https://assign-it-be.vercel.app) | `server`, handler `index.js` | Node.js 24.x |
+
+Both existing projects deploy from `main`. Check automatic Git deployments before starting a manual release to avoid duplicates. Frontend deep links use the SPA fallback in `client/vercel.json`.
+
+### Production environment
+
+Configure these in the respective Vercel project's **Production** environment:
+
+| Project | Variable | Value or requirement |
+|---|---|---|
+| Server | `MONGODB_URI` | Intended production database connection; keep private |
+| Server | `JWT_SECRET` | Cryptographically random secret, at least 32 characters; keep private |
+| Server | `NODE_ENV` | `production` |
+| Server | `ALLOWED_ORIGINS` | `https://assign-it-fe.vercel.app` |
+| Server | `TRUST_PROXY` | `1` for the verified Vercel proxy topology |
+| Client | `VITE_APP_BASE_URL` | `https://assign-it-be.vercel.app` |
+| Client | `VITE_APP_ENABLE_UPLOADS` | `false` |
+
+Rebuild the client after changing its variables; redeploy the server after changing its environment. Reassess proxy trust if the hosting topology changes.
+
+For previews, use separate database resources and, if needed, a separate Firebase bucket. Set the preview API URL in the client and the exact preview frontend origin in the server allowlist. Dynamic preview URLs need explicit origins; wildcards are unsupported.
+
+### Release and recovery checklist
+
+1. Review the exact diff for secrets and generated files; run the checks above.
+2. Record both current production deployment IDs for rollback.
+3. Before data changes, create a database backup and verify restoration in an isolated database.
+4. Confirm production variables, runtime and the intended database without printing secrets.
+5. Push the reviewed commit to `main` and monitor both Git deployments.
+6. Verify live account workflows, permissions, task assignment, cookies, headers and disabled uploads using disposable accounts; clean up afterward.
+7. If a release-blocking check fails, restore the previous deployments and report the failure.
+
+The initial fresh launch seeded one demo admin, two members, three tasks and three notifications. Its backup was restore-tested. Keep operational credentials, archives and deployment records outside Git. Deployment rollback does not restore database contents; a database restore requires a separate reviewed recovery operation.
 
 ## Known limitations
 
-- Notifications use REST polling, not real-time WebSockets or push events.
-- Member setup delivery is UI-assisted/private-link based; it is not an SMTP/email workflow.
-- File uploads are disabled by default for preview via `VITE_APP_ENABLE_UPLOADS=false`. Existing attachment references remain supported; new uploads require authenticated Firebase setup.
-- The 3D globe and dashboard can produce large frontend bundles.
-- The repository does not provide structured observability or metrics.
-- No live production deployment was tested or changed.
-- Existing demo-account restrictions and cleanup processes require separate operational handling.
-
-## Pending deployment checks
-
-- Set `ALLOWED_ORIGINS` to the exact production frontend origin.
-- Configure `MONGODB_URI`, `JWT_SECRET`, and `TRUST_PROXY` in the hosting platform.
-- Verify HTTPS, cross-site `Secure; SameSite=None` cookies and browser third-party-cookie behavior.
-- Verify serverless proxy trust and shared MongoDB rate-limit counters.
-- Verify production CSP and security headers against the deployed frontend and Firebase storage usage.
-- Perform live signup, login, logout, password setup, password change and member/admin flows using disposable accounts.
-
-## Repository metadata
-
-**Suggested GitHub description**
-
-> AssignIt: secure MERN task management with dashboards, Kanban workflows, RBAC and admin member provisioning.
-
-**Suggested topics**
-
-`mern`, `react`, `vite`, `redux-toolkit`, `mongodb`, `express`, `task-management`, `kanban`, `rbac`, `playwright`, `jest`, `security`
+- Notifications use REST polling, without WebSockets or push delivery.
+- Member setup links require private manual delivery; SMTP is not integrated.
+- File uploads must remain disabled until secure upload authorization is implemented.
+- The globe and dashboard can produce large frontend bundles.
+- Structured monitoring and metrics are not included.
+- Legacy predictable-password accounts, if imported, require an authorized audit and secure password setup; demo restrictions and cleanup need operational handling.
