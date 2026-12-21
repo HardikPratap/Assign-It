@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import "../App.css"
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from 'react-router-dom';
-import Textbox from '../components/TextBox';
+import Textbox from '../components/Textbox';
 import  Button  from '../components/Button';
 import  {GlobeDemo}  from '../components/ui/GlobeDemo';
 
@@ -26,16 +26,12 @@ function Login() {
     const [login, {isLoading}]= useLoginMutation()
 
     const submitHandler = async (data) => {
-        console.log(data)
         try{
             const result= await login(data).unwrap()
-            console.log("Login success:", result);
             dispatch(setCredentials(result))
-            console.log("submited data: " + result); 
             navigate("/")
         }catch(e){
-            console.log(e)
-            toast.error(e?.data?.message || e.message)
+            toast.error(e?.data?.message || e.error || e.message || "Unable to log in.")
 
         }
       };

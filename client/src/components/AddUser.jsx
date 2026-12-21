@@ -1,5 +1,5 @@
 import { Dialog } from "@headlessui/react";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
@@ -9,18 +9,55 @@ import { setCredentials } from "../redux/slices/authSlice";
 import Button from "./Button";
 import Loading from "./Loading";
 import ModalWrapper from "./ModalWrapper";
-import Textbox from "./TextBox";
+import Textbox from "./Textbox";
 
 
 const AddUser = ({ open, setOpen, userData }) => {
-  let defaultValues = userData ?? {};
+  const [setupLink, setSetupLink] = useState("");
   const { user } = useSelector((state) => state.auth);
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
-  } = useForm({ defaultValues });
+  } = useForm({
+    defaultValues: {
+      name: "",
+      title: "",
+      email: "",
+      role: "",
+    },
+  });
+
+  useEffect(() => {
+    if (!open) {
+      reset({
+        name: "",
+        title: "",
+        email: "",
+        role: "",
+      });
+      setSetupLink("");
+      return;
+    }
+
+    reset(
+      userData
+        ? {
+            name: userData.name ?? "",
+            title: userData.title ?? "",
+            email: userData.email ?? "",
+            role: userData.role ?? "",
+          }
+        : {
+            name: "",
+            title: "",
+            email: "",
+            role: "",
+          }
+    );
+  }, [open, userData, reset]);
 
   const dispatch = useDispatch();
 
@@ -30,7 +67,7 @@ const AddUser = ({ open, setOpen, userData }) => {
   const handleOnSubmit = async (data) => {
     try {
       if (userData) {
-        const res = await updateUser(data).unwrap();
+        const res = await updateUser({ _id: userData._id, name: data.name, title: data.title }).unwrap();
         toast.success(res?.message);
         if (userData?._id === user?._id) {
           dispatch(setCredentials({ ...res?.user }));
@@ -38,16 +75,18 @@ const AddUser = ({ open, setOpen, userData }) => {
       } else {
         const res = await addNewUser({
           ...data,
-          password: data?.email,
         }).unwrap();
-        toast.success("New User added successfully");
+        if (res.passwordSetupToken) {
+          setSetupLink(`${window.location.origin}/setup-password#token=${encodeURIComponent(res.passwordSetupToken)}`);
+          return;
+        } else {
+          toast.success("New User added successfully");
+        }
       }
 
-      setTimeout(() => {
-        setOpen(false);
-      }, 1500);
+      setOpen(false);
     } catch (err) {
-      console.log(err);
+      // Keep setup and account errors out of the browser console.
       toast.error(err?.data?.message || err.error);
     }
   };
@@ -62,6 +101,21 @@ const AddUser = ({ open, setOpen, userData }) => {
           >
             {userData ? "UPDATE PROFILE" : "ADD NEW USER"}
           </Dialog.Title>
+          {setupLink && (
+            <div className='mb-4 rounded border border-amber-400 p-3 text-xs text-amber-700'>
+              <p className='mb-2 font-semibold'>Copy and send this one-time setup link privately. It expires in 24 hours.</p>
+              <a className='break-all underline' href={setupLink}>Open password setup</a>
+              <button type='button' className='ml-3 underline' onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(setupLink);
+                  toast.success('Setup link copied');
+                } catch {
+                  toast.error('Unable to copy. Copy the setup link manually.');
+                }
+              }}>Copy link</button>
+              <button type='button' className='ml-3 underline' onClick={() => { setSetupLink(''); setOpen(false); }}>Dismiss</button>
+            </div>
+          )}
           <div className='mt-2 flex flex-col gap-6'>
             <Textbox
               placeholder='Full name'

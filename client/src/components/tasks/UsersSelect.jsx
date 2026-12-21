@@ -5,7 +5,7 @@ import { MdCheck } from "react-icons/md";
 import { useGetTeamListsQuery } from "../../redux/slices/api/userApiSlice.js";
 import { getInitials } from "../../utils/index.js";
 
-export default function UserList({ team, setTeam }) {
+export default function UserList({ team, setTeam, isNewTask = true, resetKey = "new" }) {
   const { data, isLoading } = useGetTeamListsQuery({ search: "" });
   const [selectedUsers, setSelectedUsers] = useState([]);
 
@@ -15,12 +15,34 @@ export default function UserList({ team, setTeam }) {
   };
 
   useEffect(() => {
-    if (team?.length < 1) {
-      data && setSelectedUsers([data[0]]);
-    } else {
-      setSelectedUsers(team);
+    if (isLoading) return;
+
+    if (isNewTask) {
+      if (team?.length < 1 && data?.length) {
+        setSelectedUsers([data[0]]);
+        setTeam([data[0]._id]);
+      } else if (team?.length) {
+        setSelectedUsers(
+          team.map((member) =>
+            typeof member === "string"
+              ? data?.find((candidate) => candidate._id === member) || member
+              : member
+          )
+        );
+      } else {
+        setSelectedUsers([]);
+      }
+      return;
     }
-  }, [isLoading]);
+
+    setSelectedUsers(
+      (team || []).map((member) =>
+        typeof member === "string"
+          ? data?.find((candidate) => candidate._id === member) || member
+          : member
+      )
+    );
+  }, [isLoading, data, isNewTask, resetKey]);
 
   return (
     <div className=''>

@@ -14,6 +14,7 @@ import {
   Users,
   StatusPage,
   Signup,
+  SetupPassword,
 } from "./pages";
 import { setOpenSidebar } from "./redux/slices/authSlice";
 
@@ -113,6 +114,7 @@ const App = () => {
 
           <Route path='/log-in' element={<Login />} />
           <Route path='/register' element={<Signup />} />
+          <Route path='/setup-password' element={<SetupPassword />} />
           
         </Routes>
       </div>

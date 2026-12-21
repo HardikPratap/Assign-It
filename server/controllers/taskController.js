@@ -3,6 +3,7 @@ import asyncHandler from "express-async-handler";
 import Task from "../models/taskModel.js";
 import User from "../models/userModel.js";
 import Notice from "../models/Notification.js";
+import { escapeRegex } from "../middlewares/validationMiddleware.js";
 
 const createTask = asyncHandler(async (req, res) => {
   try {
@@ -67,8 +68,7 @@ const createTask = asyncHandler(async (req, res) => {
       .status(200)
       .json({ status: true, task, message: "Task created successfully." });
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({ status: false, message: error.message });
+    return res.status(500).json({ status: false, message: "Failed to create task" });
   }
 });
 
@@ -81,7 +81,7 @@ const duplicateTask = asyncHandler(async (req, res) => {
 
     //alert users of the task
     let text = "New task has been assigned to you";
-    if (team.team?.length > 1) {
+    if (task.team?.length > 1) {
       text = text + ` and ${task.team?.length - 1} others.`;
     }
 
@@ -133,41 +133,59 @@ const updateTask = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { title, date, team, stage, priority, assets, links, description } =
     req.body;
+  const { userId, isAdmin } = req.user;
 
-  try {
-    const task = await Task.findById(id);
+  const task = await Task.findById(id);
 
-    let newLinks = [];
-
-    if (links) {
-      newLinks = links.split(",");
-    }
-
-    task.title = title;
-    task.date = date;
-    task.priority = priority.toLowerCase();
-    task.assets = assets;
-    task.stage = stage.toLowerCase();
-    task.team = team;
-    task.links = newLinks;
-    task.description = description;
-
-    await task.save();
-
-    res
-      .status(200)
-      .json({ status: true, message: "Task duplicated successfully." });
-  } catch (error) {
-    return res.status(400).json({ status: false, message: error.message });
+  if (!task) {
+    return res.status(404).json({ status: false, message: "Task not found" });
   }
+
+  if (!isAdmin && !task.team.some((member) => (member._id || member).toString() === userId)) {
+    return res
+      .status(403)
+      .json({ status: false, message: "Not authorized to modify this task" });
+  }
+
+  let newLinks = [];
+
+  if (links) {
+    newLinks = links.split(",");
+  }
+
+  task.title = title;
+  task.date = date;
+  task.priority = priority.toLowerCase();
+  task.assets = assets;
+  task.stage = stage.toLowerCase();
+  task.team = team;
+  task.links = newLinks;
+  task.description = description;
+
+  await task.save();
+
+  res
+    .status(200)
+    .json({ status: true, message: "Task updated successfully." });
 });
 
 const updateTaskStage = asyncHandler(async (req, res) => {
   try {
     const { id } = req.params;
     const { stage } = req.body;
+    const { userId, isAdmin } = req.user;
 
     const task = await Task.findById(id);
+
+    if (!task) {
+      return res.status(404).json({ status: false, message: "Task not found" });
+    }
+
+    if (!isAdmin && !task.team.some((memberId) => memberId.toString() === userId)) {
+      return res
+        .status(403)
+        .json({ status: false, message: "Not authorized to modify this task" });
+    }
 
     task.stage = stage.toLowerCase();
 
@@ -185,6 +203,19 @@ const updateSubTaskStage = asyncHandler(async (req, res) => {
   try {
     const { taskId, subTaskId } = req.params;
     const { status } = req.body;
+    const { userId, isAdmin } = req.user;
+
+    const task = await Task.findById(taskId);
+
+    if (!task) {
+      return res.status(404).json({ status: false, message: "Task not found" });
+    }
+
+    if (!isAdmin && !task.team.some((member) => (member._id || member).toString() === userId)) {
+      return res
+        .status(403)
+        .json({ status: false, message: "Not authorized to modify this task" });
+    }
 
     await Task.findOneAndUpdate(
       {
@@ -205,7 +236,6 @@ const updateSubTaskStage = asyncHandler(async (req, res) => {
         : "Task has been marked uncompleted",
     });
   } catch (error) {
-    console.log(error);
     return res.status(400).json({ status: false, message: error.message });
   }
 });
@@ -250,11 +280,12 @@ const getTasks = asyncHandler(async (req, res) => {
   }
 
   if (search) {
+    const escapedSearch = escapeRegex(search);
     const searchQuery = {
       $or: [
-        { title: { $regex: search, $options: "i" } },
-        { stage: { $regex: search, $options: "i" } },
-        { priority: { $regex: search, $options: "i" } },
+        { title: { $regex: escapedSearch, $options: "i" } },
+        { stage: { $regex: escapedSearch, $options: "i" } },
+        { priority: { $regex: escapedSearch, $options: "i" } },
       ],
     };
     query = { ...query, ...searchQuery };
@@ -278,6 +309,7 @@ const getTasks = asyncHandler(async (req, res) => {
 const getTask = asyncHandler(async (req, res) => {
   try {
     const { id } = req.params;
+    const { userId, isAdmin } = req.user;
 
     const task = await Task.findById(id)
       .populate({
@@ -290,23 +322,42 @@ const getTask = asyncHandler(async (req, res) => {
       })
       .sort({ _id: -1 });
 
+    if (!task) {
+      return res.status(404).json({ status: false, message: "Task not found" });
+    }
+
+    if (!isAdmin && !task.team.some((member) => (member._id || member).toString() === userId)) {
+      return res
+        .status(403)
+        .json({ status: false, message: "Not authorized to view this task" });
+    }
+
     res.status(200).json({
       status: true,
       task,
     });
   } catch (error) {
-    console.log(error);
     throw new Error("Failed to fetch task", error);
   }
 });
 
 const postTaskActivity = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { userId } = req.user;
+  const { userId, isAdmin } = req.user;
   const { type, activity } = req.body;
 
   try {
     const task = await Task.findById(id);
+
+    if (!task) {
+      return res.status(404).json({ status: false, message: "Task not found" });
+    }
+
+    if (!isAdmin && !task.team.some((member) => (member._id || member).toString() === userId)) {
+      return res
+        .status(403)
+        .json({ status: false, message: "Not authorized to modify this task" });
+    }
 
     const data = {
       type,
@@ -442,7 +493,6 @@ const dashboardStatistics = asyncHandler(async (req, res) => {
       .status(200)
       .json({ status: true, ...summary, message: "Successfully." });
   } catch (error) {
-    console.log(error);
     return res.status(400).json({ status: false, message: error.message });
   }
 });

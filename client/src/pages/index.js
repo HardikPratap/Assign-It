@@ -6,6 +6,7 @@ import TaskDetail from "./TaskDetail";
 import Users from "./Users";
 import StatusPage from "./Status";
 import Signup from "./Signup";
+import SetupPassword from "./SetupPassword";
 
 export {
   Dashboard,
@@ -16,4 +17,5 @@ export {
   Users,
   StatusPage,
   Signup,
+  SetupPassword,
 };

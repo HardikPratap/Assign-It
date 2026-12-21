@@ -1,10 +1,4 @@
 import { Dialog } from "@headlessui/react";
-import {
-  getDownloadURL,
-  getStorage,
-  ref,
-  uploadBytesResumable,
-} from "firebase/storage";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { BiImages } from "react-icons/bi";
@@ -15,21 +9,26 @@ import {
   useUpdateTaskMutation,
 } from "../../redux/slices/api/taskApiSlice";
 import { dateFormatter } from "../../utils";
-import { app } from "../../utils/firebase";
 import Button from "../Button";
 import Loading from "../Loading";
 import ModalWrapper from "../ModalWrapper";
 import SelectList from "../SelectList";
 
 import UserList from "./UsersSelect";
-import Textbox from "../TextBox";
+import Textbox from "../Textbox";
 
 const LISTS = ["TODO", "IN PROGRESS", "COMPLETED"];
 const PRIORIRY = ["HIGH", "MEDIUM", "NORMAL", "LOW"];
-
-const uploadedFileURLs = [];
+const uploadsEnabled =
+  String(import.meta.env.VITE_APP_ENABLE_UPLOADS || "false").toLowerCase() === "true";
 
 const uploadFile = async (file) => {
+  if (!uploadsEnabled) return;
+  const [{ getDownloadURL, getStorage, ref, uploadBytesResumable }, { app }] =
+    await Promise.all([
+      import("firebase/storage"),
+      import("../../utils/firebase"),
+    ]);
   const storage = getStorage(app);
 
   const name = new Date().getTime() + file.name;
@@ -49,8 +48,7 @@ const uploadFile = async (file) => {
       () => {
         getDownloadURL(uploadTask.snapshot.ref)
           .then((downloadURL) => {
-            uploadedFileURLs.push(downloadURL);
-            resolve();
+            resolve(downloadURL);
           })
           .catch((error) => {
             reject(error);
@@ -90,10 +88,12 @@ const AddTask = ({ open, setOpen, task }) => {
   const URLS = task?.assets ? [...task.assets] : [];
 
   const handleOnSubmit = async (data) => {
-    for (const file of assets) {
+    const uploadedFileURLs = [];
+    for (const file of uploadsEnabled ? assets : []) {
       setUploading(true);
       try {
-        await uploadFile(file);
+        const downloadURL = await uploadFile(file);
+        if (downloadURL) uploadedFileURLs.push(downloadURL);
       } catch (error) {
         console.error("Error uploading file:", error.message);
         return;
@@ -153,7 +153,12 @@ const AddTask = ({ open, setOpen, task }) => {
               })}
               error={errors.title ? errors.title.message : ""}
             />
-            <UserList setTeam={setTeam} team={team} />
+            <UserList
+              setTeam={setTeam}
+              team={team}
+              isNewTask={!task}
+              resetKey={task?._id || "new"}
+            />
             <div className='flex gap-4'>
               <SelectList
                 label='Task Stage'
@@ -183,21 +188,27 @@ const AddTask = ({ open, setOpen, task }) => {
                 />
               </div>
               <div className='w-full flex items-center justify-center mt-4'>
-                <label
-                  className='flex items-center gap-1 text-base text-ascent-2 hover:text-ascent-1 cursor-pointer my-4'
-                  htmlFor='imgUpload'
-                >
-                  <input
-                    type='file'
-                    className='hidden'
-                    id='imgUpload'
-                    onChange={(e) => handleSelect(e)}
-                    accept='.jpg, .png, .jpeg'
-                    multiple={true}
-                  />
-                  <BiImages className="dark:bg-transparent dark:text-white" />
-                  <span className="dark:bg-transparent dark:text-white">Add Assets</span>
-                </label>
+                {uploadsEnabled ? (
+                  <label
+                    className='flex items-center gap-1 text-base text-ascent-2 hover:text-ascent-1 cursor-pointer my-4'
+                    htmlFor='imgUpload'
+                  >
+                    <input
+                      type='file'
+                      className='hidden'
+                      id='imgUpload'
+                      onChange={(e) => handleSelect(e)}
+                      accept='.jpg, .png, .jpeg'
+                      multiple={true}
+                    />
+                    <BiImages className="dark:bg-transparent dark:text-white" />
+                    <span className="dark:bg-transparent dark:text-white">Add Assets</span>
+                  </label>
+                ) : (
+                  <p className='text-sm text-gray-500 dark:text-gray-400 text-center'>
+                    File uploads are temporarily disabled for preview.
+                  </p>
+                )}
               </div>
             </div>
 

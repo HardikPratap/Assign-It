@@ -7,7 +7,7 @@ import ModalWrapper from "./ModalWrapper";
 
 import { useChangePasswordMutation } from "../redux/slices/api/userApiSlice";
 import { toast } from "sonner";
-import Textbox from "./TextBox";
+import Textbox from "./Textbox";
 
 const ChangePassword = ({ open, setOpen }) => {
   const {
@@ -24,14 +24,13 @@ const ChangePassword = ({ open, setOpen }) => {
       return;
     }
     try {
-      const res = await changeUserPassword(data).unwrap();
-      toast.success("New User added successfully");
+      await changeUserPassword(data).unwrap();
+      toast.success("Password changed successfully");
 
       setTimeout(() => {
         setOpen(false);
       }, 1500);
     } catch (err) {
-      console.log(err);
       toast.error(err?.data?.message || err.error);
     }
   };
@@ -47,6 +46,19 @@ const ChangePassword = ({ open, setOpen }) => {
             Change Passowrd
           </Dialog.Title>
           <div className='mt-2 flex flex-col gap-6'>
+            <Textbox
+              placeholder='Current Password'
+              type='password'
+              name='currentPassword'
+              label='Current Password'
+              className='w-full rounded'
+              register={register("currentPassword", {
+                required: "Current password is required!",
+              })}
+              error={
+                errors.currentPassword ? errors.currentPassword.message : ""
+              }
+            />
             <Textbox
               placeholder='New Passowrd'
               type='password'

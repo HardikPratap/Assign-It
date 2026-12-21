@@ -1,20 +1,42 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_APP_FIREBASE_API_KEY,
-  authDomain: "assign-it-1daa7.firebaseapp.com",
-  projectId: "assign-it-1daa7",
-  storageBucket: "assign-it-1daa7.firebasestorage.app",
-  messagingSenderId: "425206391685",
-  appId: "1:425206391685:web:2a0b50afd47019858e5aec",
-  measurementId: "G-L80RTMKKH1",
-};
+export const uploadsEnabled =
+  String(import.meta.env.VITE_APP_ENABLE_UPLOADS || "false").toLowerCase() === "true";
 
-// Initialize Firebase
-export const app = initializeApp(firebaseConfig);
+let app = null;
+
+const requiredFirebaseEnv = [
+  ["VITE_APP_FIREBASE_API_KEY", import.meta.env.VITE_APP_FIREBASE_API_KEY],
+  ["VITE_APP_FIREBASE_AUTH_DOMAIN", import.meta.env.VITE_APP_FIREBASE_AUTH_DOMAIN],
+  ["VITE_APP_FIREBASE_PROJECT_ID", import.meta.env.VITE_APP_FIREBASE_PROJECT_ID],
+  ["VITE_APP_FIREBASE_STORAGE_BUCKET", import.meta.env.VITE_APP_FIREBASE_STORAGE_BUCKET],
+  ["VITE_APP_FIREBASE_MESSAGING_SENDER_ID", import.meta.env.VITE_APP_FIREBASE_MESSAGING_SENDER_ID],
+  ["VITE_APP_FIREBASE_APP_ID", import.meta.env.VITE_APP_FIREBASE_APP_ID],
+];
+
+if (uploadsEnabled) {
+  const missingFirebaseEnv = requiredFirebaseEnv
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+
+  if (missingFirebaseEnv.length > 0) {
+    throw new Error(
+      `Missing required Firebase environment variable${missingFirebaseEnv.length === 1 ? "" : "s"}: ${missingFirebaseEnv.join(", ")}`
+    );
+  }
+
+  const firebaseConfig = {
+    apiKey: import.meta.env.VITE_APP_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_APP_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_APP_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_APP_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_APP_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_APP_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_APP_FIREBASE_MEASUREMENT_ID,
+  };
+
+  app = initializeApp(firebaseConfig);
+}
+
+export { app };

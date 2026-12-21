@@ -7,7 +7,7 @@ export const userApiSlice = apiSlice.injectEndpoints({
       query: (data) => ({
         url: `${USERS_URL}/profile`,
         method: "PUT",
-        body: data,
+        body: { _id: data._id, name: data.name, title: data.title, isActive: data.isActive },
         credentials: "include",
       }),
     }),
@@ -48,16 +48,16 @@ export const userApiSlice = apiSlice.injectEndpoints({
       query: (data) => ({
         url: `${USERS_URL}/${data?.id}`,
         method: "PUT",
-        body: data,
+        body: { isActive: data.isActive },
         credentials: "include",
       }),
     }),
 
     markNotiAsRead: builder.mutation({
       query: (data) => ({
-        url: `${USERS_URL}/read-noti?isReadType=${data.type}&id=${data?.id}`,
+        url: `${USERS_URL}/read-noti?isReadType=${data.type}&id=${data?.id || ""}`,
         method: "PUT",
-        body: data,
+        body: {},
         credentials: "include",
       }),
     }),

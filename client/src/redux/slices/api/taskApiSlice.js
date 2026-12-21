@@ -25,7 +25,7 @@ export const postApiSlice = apiSlice.injectEndpoints({
       query: (data) => ({
         url: `${TASKS_URL}/update/${data._id}`,
         method: "PUT",
-        body: data,
+        body: Object.fromEntries(Object.entries(data).filter(([key]) => key !== "_id")),
         credentials: "include",
       }),
     }),
@@ -92,7 +92,7 @@ export const postApiSlice = apiSlice.injectEndpoints({
       query: (data) => ({
         url: `${TASKS_URL}/change-stage/${data?.id}`,
         method: "PUT",
-        body: data,
+        body: { stage: data.stage },
         credentials: "include",
       }),
     }),
@@ -101,7 +101,7 @@ export const postApiSlice = apiSlice.injectEndpoints({
       query: (data) => ({
         url: `${TASKS_URL}/change-status/${data?.id}/${data?.subId}`,
         method: "PUT",
-        body: data,
+        body: { status: data.status },
         credentials: "include",
       }),
     }),

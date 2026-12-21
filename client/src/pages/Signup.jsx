@@ -2,12 +2,14 @@ import React, { useEffect } from 'react'
 import "../App.css"
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from 'react-router-dom';
-import Textbox from '../components/TextBox';
+import Textbox from '../components/Textbox';
 import  Button  from '../components/Button';
 import  {GlobeDemo}  from '../components/ui/GlobeDemo';
 import Loading from '../components/Loading';
 import { useRegisterMutation } from '../redux/slices/api/authApiSlice';
 import { useDispatch, useSelector } from 'react-redux';
+import { setCredentials } from '../redux/slices/authSlice.js';
+import { toast } from 'sonner';
 
 
 function Signup() {
@@ -22,15 +24,12 @@ function Signup() {
     const [signup, {isLoading}]= useRegisterMutation()
 
     const submitHandler = async (data) => {
-        console.log(data)
         try{
             const result= await signup(data).unwrap()
             dispatch(setCredentials(result))
-            console.log("submited data: " + result); 
             navigate("/")
         }catch(e){
-            console.log(e)
-            toast.error(e?.data?.message || e.message)
+            toast.error(e?.data?.message || e.error || e.message || "Unable to sign up.")
 
         }
       };
@@ -81,7 +80,18 @@ function Signup() {
                             register={register("role", {
                             required: "Role  is required!",
                             })}
-                            error={errors.email ? errors.email.message : ""}
+                            error={errors.role ? errors.role.message : ""}
+                    />
+
+                    <Textbox
+                            placeholder='Job title'
+                            type='text'
+                            name='title'
+                            className='h-10 w-80 pl-3 text-sm rounded-lg mt-8 bg-neutral-300 text-white placeholder-third '
+                            register={register("title", {
+                            required: "Title is required!",
+                            })}
+                            error={errors.title ? errors.title.message : ""}
                     />
 
                     {/* Email */}

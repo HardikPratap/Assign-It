@@ -1,11 +1,7 @@
 "use client";
 import React, { memo } from "react";
 import { motion } from "framer-motion";
-import dynamic from "next/dynamic";
-
-const World = dynamic(() => import("./globe").then((m) => m.World), {
-  ssr: false,
-});
+import { World } from "./globe";
 
 export const  GlobeDemo= memo(()=> {
   const globeConfig = {

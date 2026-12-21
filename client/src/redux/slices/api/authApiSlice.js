@@ -26,8 +26,21 @@ export const authApiSlice = apiSlice.injectEndpoints({
         credentials: "include",
       }),
     }),
+    setupPassword: builder.mutation({
+      query: (data) => ({
+        url: `${USERS_URL}/setup-password`,
+        method: "POST",
+        body: data,
+        credentials: "include",
+      }),
+    }),
   }),
 });
 
-export const { useLoginMutation, useRegisterMutation, useLogoutMutation } =
+export const {
+  useLoginMutation,
+  useRegisterMutation,
+  useLogoutMutation,
+  useSetupPasswordMutation,
+} =
   authApiSlice;

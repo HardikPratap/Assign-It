@@ -254,7 +254,6 @@ export default function TaskDialog({ task }) {
         open={openEdit}
         setOpen={setOpenEdit}
         task={task}
-        key={new Date().getTime()}
       />
       <AddSubTask open={open} setOpen={setOpen} />
       <ConfirmatioDialog

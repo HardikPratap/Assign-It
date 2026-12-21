@@ -13,7 +13,7 @@ import Tabs from "./Tabs";
 import Title from "./Title";
 import UserAvatar from "./UserAvatar";
 import UserInfo from "./UserInfo";
-import Textbox from "./TextBox";
+import Textbox from "./Textbox";
 
 export {
   AddUser,

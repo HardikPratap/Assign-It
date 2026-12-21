@@ -7,7 +7,7 @@ import { useCreateSubTaskMutation } from "../../redux/slices/api/taskApiSlice";
 import Button from "../Button";
 import Loading from "../Loading";
 import ModalWrapper from "../ModalWrapper";
-import Textbox from "../TextBox";
+import Textbox from "../Textbox";
 
 
 const AddSubTask = ({ open, setOpen, id }) => {
